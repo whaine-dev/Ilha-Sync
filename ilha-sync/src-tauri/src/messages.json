@@ -1,0 +1,51 @@
+{
+ "risk": [
+  "Você ainda não fez commit hoje. Sua sequência de {n} está em risco.",
+  "Ei! O dia está acabando e sua sequência de {n} ainda não tem commit hoje.",
+  "{n} de sequência não se mantêm sozinhos: um commit pequeno já salva o dia.",
+  "Seu dia ainda está em branco no GitHub. Vai deixar {n} de sequência escaparem?",
+  "Um commitzinho rápido e sua sequência de {n} continua viva.",
+  "Alerta de sequência: {n} em jogo e nenhuma contribuição hoje.",
+  "Bora salvar a sequência? Já são {n} e hoje ainda está zerado.",
+  "Até um ajuste no README conta. Não deixe a sequência de {n} parar agora.",
+  "Seu eu do futuro agradece: commite hoje e mantenha a sequência de {n}."
+ ],
+ "noStreak": [
+  "Você ainda não contribuiu hoje. Que tal começar uma nova sequência?",
+  "Hoje está em branco. Um commit agora já inicia uma sequência nova.",
+  "Todo recorde começa no dia 1. Que tal ser hoje?",
+  "Nenhuma contribuição hoje ainda. Um commit pequeno já vale.",
+  "Seu gráfico está esperando por você. Bora fazer o primeiro commit do dia?"
+ ],
+ "dailyGoal": [
+  "Meta de hoje: {cur}/{meta}. Faltam só {falta} para fechar o dia!",
+  "Você está em {cur} de {meta} hoje. Mais {falta} e a meta é sua.",
+  "Quase lá! Faltam {falta} para bater a meta diária.",
+  "Meta diária em andamento: {cur}/{meta}. Ainda dá tempo de completar.",
+  "Mais {falta} contribuições e o dia fica completo.",
+  "Hoje você já fez {cur}. Faltam {falta} para a meta de {meta}."
+ ],
+ "weeklyGoal": [
+  "Meta da semana: {cur}/{meta}. Faltam {falta} e ainda restam {dias}.",
+  "A semana está acabando: faltam {falta} para sua meta de {meta}.",
+  "Você fez {cur} esta semana. Mais {falta} e a meta semanal fecha.",
+  "Reta final da semana! São {falta} contribuições para bater {meta}.",
+  "Dá tempo: {falta} para a meta semanal e {dias} para fazer isso.",
+  "Semana quase no fim, meta quase lá: {cur}/{meta}."
+ ],
+ "monthEnd": [
+  "Último dia de {mes}! Você fez {month} contribuições no mês.",
+  "Fechando {mes} com {month} contribuições. Que tal terminar o mês com mais uma?",
+  "{mes} está acabando: até agora são {month} contribuições.",
+  "Balanço de {mes}: {month} contribuições. Amanhã começa um mês novo!",
+  "Mais um mês na conta: {mes} fecha com {month} contribuições até agora."
+ ],
+ "record": [
+  "Novo recorde! {n} de sequência, sua maior até agora.",
+  "Você quebrou o próprio recorde: {n} seguidos. Continue assim!",
+  "{n} de sequência! Ninguém te segura.",
+  "Recorde pessoal batido: {n} sem falhar.",
+  "Nova marca: {n} de sequência. Orgulho desse hábito!",
+  "Mais um degrau: {n} seguidos e contando."
+ ]
+}

@@ -1,0 +1,6 @@
+error: rustc 1.96.0 is not supported by the following package:
+  cargo-platform@0.3.5 requires rustc 1.97
+Either upgrade rustc or select compatible dependency versions with
+`cargo update <name>@<current-ver> --precise <compatible-ver>`
+where `<compatible-ver>` is the latest version supporting rustc 1.96.0
+

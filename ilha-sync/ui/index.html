@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --a:#38bdf8; --a2:#38bdf8; --grad: linear-gradient(90deg, var(--a), var(--a2)); --f:#fb923c; --text:#eef2f7; --muted:#8a93a3; --base:#171a21; --bg:#07080c; --glow:38%; --on-a:#04101a; color-scheme: dark;
+    --l0: color-mix(in srgb, var(--a) 6%, var(--base));
+    --l1: color-mix(in srgb, var(--a) 26%, var(--base));
+    --l2: color-mix(in srgb, var(--a) 50%, var(--base));
+    --l3: color-mix(in srgb, var(--a) 76%, var(--base));
+    --l4: var(--a); }
+  :root[data-mode="light"] { --text:#0f172a; --muted:#64748b; --base:#e6e9ee; --bg:#ffffff; --glow:22%; color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: transparent; overflow: hidden; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: var(--text); user-select: none; }
+  button, input, select { font: inherit; color: inherit; }
+  #shell { margin: 6px 0; height: calc(100% - 12px); border-radius: 999px; padding: 0 8px 0 16px; position: relative; overflow: hidden; cursor: grab;
+    background: color-mix(in srgb, var(--a) 5%, var(--bg)); border: 1px solid color-mix(in srgb, var(--a) 30%, transparent);
+    transition: border-radius .45s cubic-bezier(.22,1,.36,1), padding .45s cubic-bezier(.22,1,.36,1); }
+  #shell.dragging { cursor: grabbing; }
+  #shell::after { content:""; position:absolute; left:0; right:0; bottom:0; height:90px; pointer-events:none;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--a) var(--glow), transparent), color-mix(in srgb, var(--a2) var(--glow), transparent));
+    -webkit-mask-image: radial-gradient(ellipse at 50% 130%, #000, transparent 70%); mask-image: radial-gradient(ellipse at 50% 130%, #000, transparent 70%); }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+  #toast { position: absolute; top: 10px; left: 50%; transform: translate(-50%, -140%); z-index: 6; background: var(--a); color: var(--on-a); font-size: 13px; font-weight: 700; padding: 7px 16px; border-radius: 999px; white-space: nowrap; max-width: 540px; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .3s; pointer-events: none; }
+  #toast.on { transform: translate(-50%, 0); opacity: 1; }
+  .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none; font-weight: 700; font-size: 14px; background: var(--l1); box-shadow: 0 0 0 2px var(--a2); }
+  .av img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .av.fail img { display: none; } .av:not(.fail)::after { content: none; } .av.fail::after { content: attr(data-l); }
+  #pill { animation: pillIn .35s ease both; height: 100%; display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; }
+  #pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--a); box-shadow: 0 0 10px var(--a); }
+  #pill .av { margin-left: auto; width: 28px; height: 28px; }
+  #panel { display: none; width: 560px; flex: none; position: relative; z-index: 1; }
+  #shell.open { border-radius: 28px; padding: 18px 20px 16px; display: flex; justify-content: center; align-items: flex-start; }
+  .open #panel { display: block; animation: grow .5s cubic-bezier(.22,1,.36,1) .08s both; }
+  .closing #panel { animation: shrinkOut .22s ease-in forwards; }
+  .open #pill { display: none; }
+  @keyframes grow { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes shrinkOut { to { opacity: 0; transform: translateY(-4px) scale(.98); } }
+  @keyframes pillIn { from { opacity: 0; } to { opacity: 1; } }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  header h1 { font-size: 17px; font-weight: 700; letter-spacing: .2px; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  .right { display: flex; align-items: center; gap: 4px; }
+  .right .av { width: 38px; height: 38px; font-size: 16px; margin-left: 8px; }
+  .nav button { background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+  .nav button:hover:not(:disabled) { color: var(--text); background: var(--l0); }
+  .nav button:disabled { opacity: .25; cursor: default; }
+  #shell:not([data-page="0"]) .nav { visibility: hidden; }
+  #yearLabel { display: inline-block; min-width: 82px; text-align: center; font-size: 13px; font-weight: 600; }
+  .page { display: none; }
+  #shell[data-page="0"] #pageA, #shell[data-page="1"] #pageB, #shell[data-page="2"] #pageC, #shell[data-page="3"] #pageD { display: block; }
+  #months { display: grid; height: 14px; gap: 3px; margin-bottom: 3px; }
+  #months span { font-size: 10px; color: var(--muted); white-space: nowrap; line-height: 14px; }
+  #grid { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 3px; }
+  .d { aspect-ratio: 1; border-radius: 2px; background: var(--l0); }
+  .d[data-l="1"] { background: var(--l1); } .d[data-l="2"] { background: var(--l2); } .d[data-l="3"] { background: var(--l3); }
+  .d[data-l="4"] { background: var(--l4); box-shadow: 0 0 6px color-mix(in srgb, var(--a) 65%, transparent); }
+  .e { visibility: hidden; }
+  #goal { display: none; margin-top: 12px; }
+  #goal .bar { height: 6px; border-radius: 999px; background: var(--l0); overflow: hidden; }
+  #goal .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--a); transition: width .7s cubic-bezier(.22,1,.36,1); }
+  #goal span { display: block; margin-top: 5px; font-size: 11px; color: var(--muted); }
+  #goal span b { color: var(--text); font-weight: 600; }
+  .stats { display: flex; gap: 26px; margin-top: 14px; }
+  .stats div { display: flex; flex-direction: column; }
+  .stats b { font-size: 24px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #pageA .stats div:first-child b { color: var(--a); }
+  .stats span { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  #more { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  #more b { color: var(--text); font-weight: 600; }
+  #pageB h3 { font-size: 11px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+  #pageB .stats { margin-top: 2px; } #pageB .stats b { color: var(--text); }
+  ul { list-style: none; padding: 0; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: calc(100% + 16px); text-align: left; background: none; border: 0; padding: 5px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; }
+  .row:hover { background: var(--l0); }
+  .row .t { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .m { font-size: 11px; color: var(--muted); white-space: nowrap; flex: none; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+  .lbar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; gap: 2px; margin-top: 4px; }
+  .lbar i { display: block; height: 100%; min-width: 3px; }
+  .llist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; margin-top: 16px; }
+  .llist li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .ldot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .ln { font-weight: 600; flex: 1; } .lp { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cmpbar { display: flex; gap: 8px; margin-bottom: 14px; } .cmpbar .field { flex: 1; font-size: 13px; padding: 7px 10px; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .col { min-width: 0; } .col.fr { --a: var(--f);
+    --l0: color-mix(in srgb, var(--a) 6%, var(--base)); --l1: color-mix(in srgb, var(--a) 26%, var(--base));
+    --l2: color-mix(in srgb, var(--a) 50%, var(--base)); --l3: color-mix(in srgb, var(--a) 76%, var(--base)); --l4: var(--a); }
+  .col .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; font-size: 14px; min-width: 0; }
+  .col .head span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col .head .av { width: 26px; height: 26px; font-size: 12px; }
+  .mini { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 2px; }
+  .mini .d { border-radius: 1.5px; }
+  .cs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 12px; }
+  .cs div { display: flex; flex-direction: column; } .cs b { font-size: 20px; line-height: 1.1; color: var(--a); font-variant-numeric: tabular-nums; } .cs span { font-size: 11px; color: var(--muted); }
+  #cmpSum { text-align: center; font-size: 13px; font-weight: 600; margin-top: 14px; }
+  footer { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .dots { display: flex; gap: 7px; }
+  .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--l1); cursor: pointer; transition: width .25s, background .25s; }
+  .dots button.on { width: 22px; border-radius: 999px; background: var(--a); }
+  .fbtns { display: flex; gap: 2px; }
+  .icon { background: none; border: 0; cursor: pointer; color: var(--muted); padding: 6px; border-radius: 10px; display: grid; }
+  .nav button:hover:not(:disabled), .icon:hover { color: var(--a2); background: var(--l0); }
+  #shell:not([data-page="0"]) #shot { display: none; }
+  #msg { margin: 18px 0 6px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  #ask { display: none; margin: 4px 0 6px; gap: 8px; flex-direction: column; }
+  #ask p { font-size: 15px; font-weight: 700; } #ask small { font-size: 11px; color: var(--muted); line-height: 1.4; margin-top: -4px; }
+  #ask input { background: var(--l0); border: 1px solid color-mix(in srgb, var(--a) 30%, transparent); border-radius: 12px; padding: 9px 12px; font-size: 14px; outline: none; user-select: text; }
+  #ask input:focus { border-color: var(--a); }
+  #ask button { background: var(--a); color: var(--on-a); border: 0; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  #ask button:disabled { opacity: .6; cursor: default; }
+  #err { font-size: 12px; color: #f87171; }
+  #settings { display: none; }
+  .srow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 13px; border-bottom: 1px solid color-mix(in srgb, var(--a) 10%, transparent); }
+  .srow:last-child { border-bottom: 0; } .srow h2 { font-size: 16px; font-weight: 700; }
+  .inl { display: flex; align-items: center; gap: 8px; }
+  .ghost { background: var(--l0); border: 1px solid color-mix(in srgb, var(--a) 22%, transparent); border-radius: 10px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+  .ghost:hover:not(:disabled) { border-color: var(--a); } .ghost.danger { color: #f87171; } .ghost:disabled { opacity: .5; cursor: default; }
+  .field { background: var(--l0); border: 1px solid color-mix(in srgb, var(--a) 22%, transparent); border-radius: 8px; padding: 4px 8px; font-size: 12px; outline: none; user-select: text; }
+  .field:focus { border-color: var(--a); } input[type=number].field { width: 62px; }
+  .seg { display: flex; background: var(--l0); border-radius: 10px; padding: 2px; border: 1px solid color-mix(in srgb, var(--a) 22%, transparent); }
+  .seg button { background: none; border: 0; border-radius: 8px; padding: 4px 12px; font-size: 12px; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--a); color: var(--on-a); font-weight: 600; }
+  #themes { display: flex; gap: 8px; align-items: center; }
+  #themes button, .cswatch { width: 18px; height: 18px; border-radius: 50%; border: 0; cursor: pointer; outline: 2px solid transparent; outline-offset: 2px; transition: transform .12s; }
+  #themes button:hover, .cswatch:hover { transform: scale(1.15); } #themes button.on, .cswatch.on { outline-color: var(--text); }
+  .cswatch { position: relative; background: conic-gradient(#f87171, #fbbf24, #4ade80, #22d3ee, #818cf8, #e879f9, #f87171); }
+  .cswatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+  .sw { position: relative; width: 38px; height: 22px; cursor: pointer; flex: none; }
+  .sw input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .sw i { position: absolute; inset: 0; border-radius: 999px; background: var(--l1); transition: background .15s; pointer-events: none; }
+  .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text); transition: transform .15s; }
+  .sw input:checked + i { background: var(--a); } .sw input:checked + i::after { transform: translateX(16px); background: var(--on-a); }
+  .muted { color: var(--muted); font-size: 11px; font-weight: 400; }
+  #center, #prefs { display: none; }
+  .settings header, .settings .page, .settings footer, .center header, .center .page, .center footer, .prefs header, .prefs .page, .prefs footer { display: none !important; }
+  .settings #settings, .center #center, .prefs #prefs { display: block; }
+  .icon { position: relative; }
+  .badge { position: absolute; top: 0; right: 0; min-width: 15px; height: 15px; border-radius: 999px; background: var(--a); color: var(--on-a); font-size: 10px; font-weight: 700; display: none; place-items: center; padding: 0 4px; }
+  .pbell { display: none; font-size: 11px; font-weight: 700; background: var(--a); color: var(--on-a); border-radius: 999px; padding: 1px 7px; }
+  .pbell.on { display: block; margin-left: auto; } .pbell.on + .av { margin-left: 8px; }
+  #nList { max-height: 290px; overflow-y: auto; margin: 6px -6px 0; padding: 0 6px; }
+  #nList::-webkit-scrollbar, #prefs::-webkit-scrollbar, .repolist::-webkit-scrollbar { width: 6px; }
+  #nList::-webkit-scrollbar-thumb, #prefs::-webkit-scrollbar-thumb, .repolist::-webkit-scrollbar-thumb { background: var(--l1); border-radius: 6px; }
+  .n { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; cursor: pointer; position: relative; }
+  .n:hover { background: var(--l0); }
+  .n.unread::before { content: ""; position: absolute; left: -3px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--a); }
+  .na { width: 34px; height: 34px; border-radius: 50%; flex: none; background: var(--l1); display: grid; place-items: center; overflow: hidden; position: relative; font-weight: 700; font-size: 14px; }
+  .na img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .nt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .nt b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n:not(.unread) .nt b { font-weight: 500; color: var(--muted); }
+  .nt span { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ntime { font-size: 11px; color: var(--muted); flex: none; }
+  .nx { display: none; background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 6px; border-radius: 6px; }
+  .n:hover .nx { display: block; } .n:hover .ntime { display: none; } .nx:hover { color: #f87171; }
+  .nempty { display: none; padding: 28px 10px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .nstatus { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .link { background: none; border: 0; padding: 0; font-size: 11px; color: var(--a); cursor: pointer; text-decoration: underline; }
+  #prefs { max-height: 430px; overflow-y: auto; padding-right: 6px; }
+  #prefs h4 { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; font-weight: 600; }
+  .repolist { max-height: 92px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .rp { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; } .rp input { accent-color: var(--a); }
+  .tkrow { display: flex; gap: 8px; margin-top: 8px; } .tkrow .field { flex: 1; font-size: 12px; padding: 6px 8px; }
+  .asking header, .asking .page, .asking footer { display: none !important; } .asking #ask { display: flex; }
+  @media (prefers-reduced-motion: reduce) { .open #panel, #pill, #shell, #toast, #goal .bar i { animation: none; transition: none; } }
+  /* degradê: cada coluna do gráfico mistura as duas cores conforme a posição (--x) */
+  .d { --c: color-mix(in srgb, var(--a), var(--a2) var(--x, 0%)); background: color-mix(in srgb, var(--c) 6%, var(--base)); }
+  .d[data-l="1"] { background: color-mix(in srgb, var(--c) 26%, var(--base)); } .d[data-l="2"] { background: color-mix(in srgb, var(--c) 50%, var(--base)); }
+  .d[data-l="3"] { background: color-mix(in srgb, var(--c) 76%, var(--base)); }
+  .d[data-l="4"] { background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 65%, transparent); }
+  .col.fr { --a2: var(--f); }
+  #goal .bar i, .seg button.on, #toast, .sw input:checked + i, #ask button, .badge, .pbell, #pill .dot { background: var(--grad); }
+  #grad { display: none; align-items: center; justify-content: flex-end; gap: 8px; }
+  #grad.on { display: flex; }
+  #grad input[type=color] { width: 18px; height: 18px; border-radius: 50%; overflow: hidden; -webkit-appearance: none; appearance: none; padding: 0; border: 0; background: none; cursor: pointer; }
+  #grad.solid #gradBar, #grad.solid #customColor2 { display: none; }
+  #grad input::-webkit-color-swatch-wrapper { padding: 0; }
+  #grad input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  #gradBar { width: 120px; height: 8px; border-radius: 999px; background: var(--grad); }
+</style>
+</head>
+<body>
+<div id="shell" data-page="0">
+  <canvas id="fx"></canvas><div id="toast"></div>
+  <div id="pill"><i class="dot"></i><span id="pillStreak">—</span><span class="pbell" id="pillBell"></span><span class="av" id="avP"><img alt=""></span></div>
+  <div id="panel">
+    <header>
+      <div><h1 id="who">GitHub</h1><span class="sub" id="total"></span></div>
+      <div class="right">
+        <div class="nav"><button id="prev" title="Ano anterior">‹</button><span id="yearLabel">Último ano</span><button id="next" title="Ano seguinte">›</button></div>
+        <span class="av" id="av"><img alt=""></span>
+      </div>
+    </header>
+    <div class="page" id="pageA">
+      <div id="months"></div><div id="grid"></div><div id="msg"></div>
+      <div id="goal"><div class="bar"><i id="goalFill"></i></div><span id="goalTxt"></span></div>
+      <div class="stats">
+        <div><b id="s1">—</b><span id="l1">sequência atual</span></div>
+        <div><b id="s2">—</b><span id="l2">maior sequência</span></div>
+        <div><b id="s3">—</b><span id="l3">hoje</span></div>
+      </div>
+      <div id="more"></div>
+    </div>
+    <div class="page" id="pageB">
+      <div class="stats">
+        <div><b id="kStars">—</b><span>estrelas</span></div>
+        <div><b id="kRepos">—</b><span>repositórios</span></div>
+        <div><b id="kFol">—</b><span>seguidores</span></div>
+      </div>
+      <h3>Últimos commits</h3><ul id="commits"></ul>
+      <h3>Mais estrelados</h3><ul id="top"></ul>
+      <div class="note" id="repoMsg"></div>
+    </div>
+    <div class="page" id="pageC">
+      <div class="lbar" id="lbar"></div>
+      <ul class="llist" id="llist"></ul>
+      <div class="note" id="langMsg"></div>
+    </div>
+    <div class="page" id="pageD">
+      <div class="cmpbar"><input class="field" id="friendIn" placeholder="Usuário do amigo (ex.: torvalds)" spellcheck="false" autocomplete="off"><button class="ghost" id="friendGo">Comparar</button></div>
+      <div class="cmp" id="cmp"></div><div id="cmpSum"></div><div class="note" id="cmpMsg"></div>
+    </div>
+    <div id="ask"><p>Entrar com sua conta do GitHub</p>
+      <small>Use o mesmo usuário (ID) e e-mail dos seus commits, como no git config. Ficam salvos só neste computador.</small>
+      <input id="user" placeholder="Usuário (ID) do GitHub" spellcheck="false" autocomplete="off">
+      <input id="email" type="email" placeholder="E-mail dos seus commits" spellcheck="false" autocomplete="off">
+      <div id="err"></div><button id="save">Entrar</button></div>
+    <footer>
+      <div class="dots"><button data-p="0" class="on" title="Contribuições"></button><button data-p="1" title="Repositórios"></button><button data-p="2" title="Linguagens"></button><button data-p="3" title="Comparar com um amigo"></button></div>
+      <div class="fbtns">
+        <button class="icon" id="bell" title="Notificações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><b class="badge" id="bellBadge"></b></button>
+        <button class="icon" id="shot" title="Salvar o gráfico como imagem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
+        <button class="icon" id="gear" title="Configurações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      </div>
+    </footer>
+    <div id="center">
+      <div class="srow"><h2>Notificações</h2><div class="inl"><button class="ghost" id="nAll">Marcar todas como lidas</button><button class="ghost" id="nPrefsBtn">Preferências</button><button class="ghost" id="nBack">Voltar</button></div></div>
+      <ul id="nList"></ul>
+      <div class="nempty" id="nEmpty">Nenhuma notificação por enquanto.<br>Você será avisado aqui sobre novas estrelas, seguidores, forks e convites.</div>
+      <div class="nstatus"><span id="nStatus"></span><span><button class="link" id="nCheck">Verificar agora</button> · <button class="link" id="nClear">Limpar tudo</button></span></div>
+    </div>
+    <div id="prefs">
+      <div class="srow"><h2>Preferências de notificações</h2><button class="ghost" id="pBack">Voltar</button></div>
+      <div class="srow"><span>Notificações ativadas</span><label class="sw"><input type="checkbox" id="pEnabled"><i></i></label></div>
+      <h4>O que avisar</h4>
+      <div class="srow"><span>Novas estrelas</span><label class="sw"><input type="checkbox" id="pc_star"><i></i></label></div>
+      <div class="srow"><span>Novos seguidores</span><label class="sw"><input type="checkbox" id="pc_follow"><i></i></label></div>
+      <div class="srow"><span>Forks dos seus repositórios</span><label class="sw"><input type="checkbox" id="pc_fork"><i></i></label></div>
+      <div class="srow"><span>Convites de colaboração <small class="muted">(precisa de token)</small></span><label class="sw"><input type="checkbox" id="pc_invite"><i></i></label></div>
+      <h4>Como avisar</h4>
+      <div class="srow"><span>Notificações do Windows</span><div class="inl"><label class="sw"><input type="checkbox" id="pToast"><i></i></label></div></div>
+      <div class="srow"><span>Som</span><label class="sw"><input type="checkbox" id="pSound"><i></i></label></div>
+      <div class="srow"><span>Horário de silêncio</span><div class="inl"><input type="time" class="field" id="pFrom"><span class="muted">até</span><input type="time" class="field" id="pTo"><label class="sw"><input type="checkbox" id="pQuiet"><i></i></label></div></div>
+      <h4>Repositórios silenciados</h4>
+      <div class="repolist" id="pRepos"></div>
+      <h4>Conta GitHub</h4>
+      <div class="srow"><span>Token: <b id="tkState">sem token</b></span><button class="ghost" id="tkClear">Desconectar</button></div>
+      <div class="tkrow"><input type="password" class="field" id="tkIn" placeholder="Cole o token aqui" autocomplete="off" spellcheck="false"><button class="ghost" id="tkSet">Conectar</button></div>
+      <div class="note" id="tkMsg"></div>
+      <div class="note">O token só é necessário para convites. Crie um token clássico apenas com a permissão <b>repo:invite</b>, que não dá acesso ao código. Ele fica criptografado neste computador. <button class="link" id="tkHelp">Criar token</button></div>
+    </div>
+    <div id="settings">
+      <div class="srow"><h2>Configurações</h2><button class="ghost" id="back">Voltar</button></div>
+      <div class="srow"><span>Aparência</span><div class="seg"><button data-m="dark">Escuro</button><button data-m="light">Claro</button></div></div>
+      <div class="srow"><span>Cor do tema</span><div id="themes"></div></div>
+      <div class="srow" id="gradRow"><span>Degradê</span><div id="grad"><input type="color" id="customColor" title="Primeira cor" aria-label="Primeira cor"><i id="gradBar"></i><input type="color" id="customColor2" title="Segunda cor" aria-label="Segunda cor"><label class="sw" title="Usar degradê"><input type="checkbox" id="gradOn" aria-label="Usar degradê"><i></i></label></div></div>
+      <div class="srow"><span>Lembrete diário</span><div class="inl"><input type="time" class="field" id="remTime"><label class="sw"><input type="checkbox" id="remOn"><i></i></label></div></div>
+      <div class="srow"><span>Meta</span><div class="inl"><select class="field" id="goalType"><option value="off">Desativada</option><option value="daily">Diária</option><option value="weekly">Semanal</option></select><input type="number" class="field" id="goalTarget" min="1" max="999"></div></div>
+      <div class="srow"><span>Ficar por cima das outras janelas</span><label class="sw"><input type="checkbox" id="onTop"><i></i></label></div>
+      <div class="srow"><span>Iniciar com o Windows</span><label class="sw"><input type="checkbox" id="autostart"><i></i></label></div>
+      <div class="srow"><span>Conta: <b id="acct">—</b></span><button class="ghost" id="logout">Sair da conta</button></div>
+      <div class="srow"><span>Projeto no GitHub</span><button class="ghost" id="repo">Abrir ↗</button></div>
+      <div class="srow"><span>Posição</span><button class="ghost" id="resetPos">Voltar ao centro do topo</button></div>
+      <div class="srow"><span>Aplicativo</span><button class="ghost danger" id="quit">Sair</button></div>
+    </div>
+  </div>
+</div>
+<script src="bridge.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const shell = $('shell'), panel = $('panel');
+const THEMES = { azul:'#38bdf8', verde:'#3fb950', roxo:'#a78bfa', laranja:'#fb923c', rosa:'#f472b6', vermelho:'#f87171', mono:'', custom:'' };
+const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const DOWS = ['dom','seg','ter','qua','qui','sex','sáb'];
+const LANG_COLORS = { JavaScript:'#f1e05a', TypeScript:'#3178c6', Python:'#3572a5', HTML:'#e34c26', CSS:'#7c5bd6', SCSS:'#c6538c', SQL:'#e38c00', Java:'#b07219',
+  'C#':'#178600', PHP:'#7a86b8', C:'#8a8a8a', 'C++':'#f34b7d', Go:'#00add8', Rust:'#dea584', Ruby:'#c0392b', Shell:'#89e051', Kotlin:'#a97bff',
+  Swift:'#f05138', Dart:'#00b4ab', Vue:'#41b883', Lua:'#3b5bdb', R:'#198ce7', Svelte:'#ff3e00', PowerShell:'#3b6fb6', Outras:'#6b7280' };
+const NOW = new Date().getFullYear();
+let view = 'last', minYear = 2008, leaveTimer, finishTimer, lastUser = '', dragging = false, cache = {}, seq = 0, toastTimer;
+let curTheme = 'azul', curMode = 'dark', page = 0, lastStats = null, current = null;
+let settings = { goalType: 'off', goalTarget: 5, customColor: '#38bdf8', friend: '' };
+const fmt = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+const pct = (n) => n.toFixed(1).replace('.', ',') + '%';
+
+const fit = () => api.state('expanded', panel.offsetHeight + 40);
+function open() {
+  clearTimeout(leaveTimer); clearTimeout(finishTimer); shell.classList.remove('closing');
+  if (shell.classList.contains('open')) return fit();
+  shell.classList.add('open'); fit();
+}
+let hovering = false, stickyUntil = 0, pickerOpen = false, pickerAt = 0;
+const holdFor = (ms) => { stickyUntil = Date.now() + ms; };
+const blocked = () => dragging || pickerOpen || shell.classList.contains('asking') ||
+  document.activeElement.matches('input:not([type=checkbox]):not([type=color]),select');
+function close() {
+  clearTimeout(leaveTimer);
+  if (pinned || blocked()) return;
+  leaveTimer = setTimeout(() => {
+    if (hovering || pinned || blocked()) return;
+    shell.classList.add('closing'); api.state('collapsed');
+    finishTimer = setTimeout(() => shell.classList.remove('open', 'settings', 'center', 'prefs', 'closing'), 230);
+  }, 350);
+}
+// depois de um clique a ilha fica fixa, mesmo que mude de tamanho; só fecha ao clicar fora ou com Esc
+let pinned = false;
+document.addEventListener('click', (e) => { if (e.target.closest('button,input,select,label')) pinned = true; }, true);
+const unpin = () => { pinned = false; hovering = false; stickyUntil = 0; close(); };
+window.addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) unpin(); }, 150));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { document.activeElement.blur(); unpin(); } });
+document.body.addEventListener('mouseenter', () => { hovering = true; stickyUntil = 0; open(); });
+document.body.addEventListener('mouseleave', () => { hovering = false; close(); });
+// rede de segurança: se algo segurou o fechamento e depois soltou, a ilha fecha sozinha
+setInterval(() => {
+  if (!hovering && Date.now() > stickyUntil && shell.classList.contains('open') && !shell.classList.contains('closing')) close();
+}, 700);
+document.body.addEventListener('contextmenu', (e) => { e.preventDefault(); api.menu(); });
+shell.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || e.target.closest('button,input,select,label')) return;
+  dragging = true; shell.classList.add('dragging'); shell.setPointerCapture(e.pointerId); api.dragStart();
+});
+const endDrag = () => {
+  if (!dragging) return; dragging = false; shell.classList.remove('dragging'); api.dragEnd();
+  hovering = shell.matches(':hover'); if (!hovering) close();
+};
+shell.addEventListener('pointerup', endDrag); shell.addEventListener('pointercancel', endDrag);
+
+function showToast(msg, ms = 3200) {
+  const t = $('toast'); t.textContent = msg; clearTimeout(toastTimer);
+  setTimeout(() => t.classList.add('on'), 50); toastTimer = setTimeout(() => t.classList.remove('on'), ms);
+}
+
+// ---------- tema ----------
+const lum = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+  return .2126 * r + .7152 * g + .0722 * b;
+};
+function themeColor(name) {
+  if (name === 'mono') return curMode === 'light' ? '#111827' : '#e5e7eb';
+  if (name === 'custom') return settings.customColor || '#38bdf8';
+  return THEMES[name];
+}
+function applyTheme(name) {
+  curTheme = name in THEMES ? name : 'azul';
+  const color = themeColor(curTheme), root = document.documentElement.style;
+  root.setProperty('--a', color);
+  root.setProperty('--a2', curTheme === 'custom' && settings.gradOn !== false ? settings.customColor2 : color);
+  $('gradOn').checked = settings.gradOn !== false; $('grad').classList.toggle('solid', settings.gradOn === false);
+  $('grad').classList.toggle('on', curTheme === 'custom'); $('gradRow').style.display = curTheme === 'custom' ? '' : 'none';
+  root.setProperty('--on-a', lum(color) > .19 ? '#04101a' : '#ffffff');
+  root.setProperty('--f', color.toLowerCase() === '#fb923c' ? '#38bdf8' : '#fb923c');
+  document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.t === curTheme));
+  const cs = document.querySelector('.cswatch');
+  cs.classList.toggle('on', curTheme === 'custom'); cs.style.background = curTheme === 'custom' ? 'var(--grad)' : '';
+}
+function applyMode(mode) {
+  curMode = mode === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.mode = curMode;
+  document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.m === curMode));
+  applyTheme(curTheme);
+}
+for (const [name, color] of Object.entries(THEMES)) {
+  if (name === 'custom') continue;
+  const b = document.createElement('button'); b.dataset.t = name; b.title = name === 'mono' ? 'preto e branco' : name;
+  b.style.background = name === 'mono' ? 'linear-gradient(135deg,#fff 50%,#111 50%)' : color;
+  b.addEventListener('click', () => { applyTheme(name); api.setSetting('theme', name); fit(); });
+  $('themes').appendChild(b);
+}
+{
+  const cs = document.createElement('button'); cs.className = 'cswatch'; cs.title = 'duas cores (degradê)';
+  cs.addEventListener('click', () => { applyTheme('custom'); api.setSetting('theme', 'custom'); fit(); });
+  $('themes').appendChild(cs);
+}
+const endPicker = () => { pickerOpen = false; if (document.activeElement.type === 'color') document.activeElement.blur(); if (!hovering) close(); };
+for (const id of ['customColor', 'customColor2']) {
+  const inp = $(id);
+  const use = () => { settings[id] = inp.value; applyTheme('custom'); };
+  inp.addEventListener('input', use);
+  inp.addEventListener('click', () => { pickerOpen = true; pickerAt = Date.now(); setTimeout(() => { if (pickerOpen && Date.now() - pickerAt >= 59000) endPicker(); }, 60000); });
+  inp.addEventListener('change', () => { use(); api.setSetting(id, inp.value); endPicker(); });
+}
+$('gradOn').addEventListener('change', () => { settings.gradOn = $('gradOn').checked; applyTheme('custom'); api.setSetting('gradOn', settings.gradOn); });
+window.addEventListener('focus', () => { if (pickerOpen && Date.now() - pickerAt > 800) endPicker(); });
+
+// ---------- configurações ----------
+function loadSettingsUI(s) {
+  settings = s; curTheme = s.theme; applyMode(s.mode);
+  $('customColor').value = s.customColor; $('customColor2').value = s.customColor2; applyTheme(s.theme);
+  $('onTop').checked = s.onTop; $('autostart').checked = s.autostart;
+  $('remOn').checked = s.reminderOn; $('remTime').value = s.reminderTime;
+  $('goalType').value = s.goalType; $('goalTarget').value = s.goalTarget;
+  if (lastStats) renderGoal(lastStats);
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { applyMode(b.dataset.m); api.setSetting('mode', b.dataset.m); }));
+$('onTop').addEventListener('change', (e) => api.setSetting('onTop', e.target.checked));
+$('autostart').addEventListener('change', (e) => api.setSetting('autostart', e.target.checked));
+$('remOn').addEventListener('change', (e) => api.setSetting('reminderOn', e.target.checked));
+$('remTime').addEventListener('change', (e) => { if (e.target.value) api.setSetting('reminderTime', e.target.value); });
+$('goalType').addEventListener('change', (e) => { settings.goalType = e.target.value; api.setSetting('goalType', e.target.value); if (lastStats) { renderGoal(lastStats); fit(); } });
+$('goalTarget').addEventListener('change', (e) => {
+  const v = Math.min(999, Math.max(1, parseInt(e.target.value, 10) || 1)); e.target.value = v;
+  settings.goalTarget = v; api.setSetting('goalTarget', v); if (lastStats) renderGoal(lastStats);
+});
+$('gear').addEventListener('click', () => { shell.classList.add('settings'); fit(); });
+$('bell').addEventListener('click', () => { shell.classList.add('center'); refreshNotif(); });
+$('back').addEventListener('click', () => { shell.classList.remove('settings'); fit(); });
+$('logout').addEventListener('click', async () => { await api.logout(); refreshNotif(); lastUser = ''; cache = {}; view = 'last'; lastStats = current = null; shell.classList.remove('settings'); setPage(0); refresh(); });
+$('repo').addEventListener('click', () => api.openRepo());
+$('resetPos').addEventListener('click', () => api.resetPos());
+$('quit').addEventListener('click', () => api.quit());
+
+// ---------- páginas ----------
+function setPage(n) {
+  page = n; shell.dataset.page = n;
+  document.querySelectorAll('.dots button').forEach((b) => b.classList.toggle('on', +b.dataset.p === n));
+  if (n === 1) loadRepos(); if (n === 2) loadLangs(); if (n === 3) openCompare();
+  fit();
+}
+document.querySelectorAll('.dots button').forEach((b) => b.addEventListener('click', () => setPage(+b.dataset.p)));
+
+const ago = (iso) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  if (m < 60) return `há ${Math.max(1, m)} min`;
+  if (m < 1440) return `há ${Math.round(m / 60)} h`;
+  const d = Math.round(m / 1440); return d === 1 ? 'há 1 dia' : `há ${d} dias`;
+};
+const dmy = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+function rowEl(title, meta, url) {
+  const li = document.createElement('li'), b = document.createElement('button'); b.className = 'row';
+  const t = document.createElement('span'), m = document.createElement('span');
+  t.className = 't'; t.textContent = title; m.className = 'm'; m.textContent = meta;
+  b.append(t, m); b.addEventListener('click', () => api.openUrl(url)); li.appendChild(b); return li;
+}
+async function loadRepos() {
+  $('repoMsg').textContent = 'Carregando…'; fit();
+  const r = await api.repos();
+  if (page !== 1) return;
+  const c = $('commits'), t = $('top'); c.innerHTML = ''; t.innerHTML = '';
+  if (r.error) { $('repoMsg').textContent = r.error; ['kStars', 'kRepos', 'kFol'].forEach((id) => ($(id).textContent = '—')); fit(); return; }
+  $('repoMsg').textContent = [r.partial ? 'As estrelas consideram os 100 repositórios mais recentes.' : '', r.offline ? 'Sem internet: mostrando os últimos dados salvos.' : ''].filter(Boolean).join(' ');
+  $('kStars').textContent = r.stars + (r.partial ? '+' : ''); $('kRepos').textContent = r.repos; $('kFol').textContent = r.followers;
+  r.commits.forEach((x) => c.appendChild(rowEl(x.msg, `${x.repo.split('/')[1]} · ${ago(x.date)}`, x.url)));
+  if (!r.commits.length) { const li = document.createElement('li'); li.className = 'note'; li.style.margin = '4px 0'; li.textContent = 'Nenhum commit público encontrado.'; c.appendChild(li); }
+  r.top.forEach((x) => t.appendChild(rowEl(x.name, `★ ${x.stars}${x.lang ? ' · ' + x.lang : ''}`, x.url)));
+  fit();
+}
+async function loadLangs() {
+  $('langMsg').textContent = 'Analisando seus repositórios… pode levar alguns segundos.'; fit();
+  const r = await api.langs();
+  if (page !== 2) return;
+  const bar = $('lbar'), list = $('llist'); bar.replaceChildren(); list.replaceChildren();
+  if (r.error) { $('langMsg').textContent = r.error; fit(); return; }
+  if (!r.langs.length) { $('langMsg').textContent = 'Nenhuma linguagem de programação encontrada nos seus repositórios.'; fit(); return; }
+  let items = r.langs.slice(0, 7);
+  const rest = r.langs.slice(7).reduce((s, x) => s + x.pct, 0);
+  if (rest > 0) items.push({ name: 'Outras', pct: rest });
+  for (const x of items) {
+    const seg = document.createElement('i'); seg.style.width = x.pct + '%'; seg.style.background = LANG_COLORS[x.name] || '#6b7280'; seg.title = `${x.name} ${pct(x.pct)}`; bar.appendChild(seg);
+    const li = document.createElement('li'), dot = document.createElement('span'), n = document.createElement('span'), p = document.createElement('span');
+    dot.className = 'ldot'; dot.style.background = LANG_COLORS[x.name] || '#6b7280'; n.className = 'ln'; n.textContent = x.name; p.className = 'lp'; p.textContent = pct(x.pct);
+    li.append(dot, n, p); list.appendChild(li);
+  }
+  $('langMsg').textContent = `Baseado em ${r.analyzed} de ${r.totalRepos} repositórios, contando os arquivos de código de cada um (SQL incluído).` +
+    (r.limited ? ' Foram analisados os mais recentes.' : '') + (r.offline ? ' Sem internet: dados salvos.' : '');
+  fit();
+}
+
+// ---------- comparar com um amigo ----------
+function miniGrid(days, cls) {
+  const g = document.createElement('div'); g.className = 'mini';
+  const pad = new Date(days[0].date + 'T00:00:00Z').getUTCDay();
+  g.style.gridTemplateColumns = `repeat(${Math.ceil((pad + days.length) / 7)}, 1fr)`;
+  for (let i = 0; i < pad; i++) { const e = document.createElement('div'); e.className = 'd e'; g.appendChild(e); }
+  for (const [i, d] of days.entries()) { const c = document.createElement('div'); c.className = 'd'; if (cls !== 'fr') c.style.setProperty('--x', `${(i / days.length) * 100}%`); c.dataset.l = d.level; c.title = `${d.count} em ${d.date.split('-').reverse().join('/')}`; g.appendChild(c); }
+  return g;
+}
+function compareCol(p, cls) {
+  const col = document.createElement('div'); col.className = 'col ' + cls;
+  const head = document.createElement('div'); head.className = 'head';
+  const av = document.createElement('span'); av.className = 'av'; av.dataset.l = (p.user[0] || '?').toUpperCase();
+  const img = document.createElement('img'); img.alt = ''; img.onerror = () => av.classList.add('fail'); img.src = `https://github.com/${encodeURIComponent(p.user)}.png?size=64`; av.appendChild(img);
+  const nm = document.createElement('span'); nm.textContent = p.user; head.append(av, nm);
+  const cs = document.createElement('div'); cs.className = 'cs';
+  [[p.total, 'em 6 meses'], [(p.avg > 0 && p.avg < 0.1 ? '<0,1' : fmt(p.avg)) + '/dia', 'média'], [p.cur, 'sequência atual'], [p.best, 'maior sequência']].forEach(([v, l]) => {
+    const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = v; s.textContent = l; d.append(b, s); cs.appendChild(d);
+  });
+  col.append(head, miniGrid(p.days, cls), cs); return col;
+}
+function renderCompare(r) {
+  $('cmp').replaceChildren(compareCol(r.me, 'me'), compareCol(r.friend, 'fr'));
+  const diff = r.me.total - r.friend.total;
+  $('cmpSum').textContent = diff === 0 ? 'Empate nos últimos 6 meses!'
+    : diff > 0 ? `Nos últimos 6 meses, ${r.me.user} está ${diff} contribuições à frente.` : `Nos últimos 6 meses, ${r.friend.user} está ${-diff} contribuições à frente.`;
+}
+async function runCompare() {
+  const f = $('friendIn').value.trim(); if (!f) return;
+  $('cmpMsg').textContent = 'Carregando…'; $('friendGo').disabled = true; fit();
+  const r = await api.compare(f);
+  $('friendGo').disabled = false;
+  if (r.error) { $('cmp').replaceChildren(); $('cmpSum').textContent = ''; $('cmpMsg').textContent = r.error; fit(); return; }
+  settings.friend = f; $('cmpMsg').textContent = ''; renderCompare(r); fit();
+}
+function openCompare() { if (!$('friendIn').value && settings.friend) { $('friendIn').value = settings.friend; runCompare(); } }
+$('friendGo').addEventListener('click', runCompare);
+$('friendIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') runCompare(); });
+
+// ---------- anos ----------
+$('prev').addEventListener('click', () => { const t = view === 'last' ? NOW - 1 : view - 1; if (t >= minYear) { view = t; refresh(); } });
+$('next').addEventListener('click', () => { if (view === 'last') return; const t = view + 1; view = t >= NOW ? 'last' : t; refresh(); });
+function setAvatar(user) {
+  if (user === lastUser) return; lastUser = user;
+  for (const id of ['av', 'avP']) {
+    const box = $(id), img = box.querySelector('img');
+    box.classList.remove('fail'); box.dataset.l = (user[0] || '?').toUpperCase();
+    img.onerror = () => box.classList.add('fail');
+    img.src = `https://github.com/${encodeURIComponent(user)}.png?size=96`;
+  }
+}
+
+// ---------- renderização ----------
+const GOAL_MSG = {
+  zero: ['bora começar, a meta espera você', 'ainda zerado, o primeiro passo é o mais fácil', 'falta tudo, mas um commit já destrava'],
+  low: ['aquecendo, faltam {falta}', 'bom começo, ainda faltam {falta}', '{cur} no bolso, faltam {falta}'],
+  high: ['passou da metade, faltam só {falta}', 'quase lá, faltam {falta}', 'reta final, {falta} para fechar'],
+  done: ['meta batida, pode comemorar', 'missão cumprida, meta atingida', 'meta concluída, o resto é bônus']
+};
+const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+function goalLine(cur, target, g) {
+  const state = cur >= target ? 'done' : cur === 0 ? 'zero' : cur / target < .5 ? 'low' : 'high', list = GOAL_MSG[state];
+  return list[hash(new Date().toDateString() + g + state) % list.length].replace('{falta}', target - cur).replace('{cur}', cur);
+}
+function renderGoal(st) {
+  const g = settings.goalType, el = $('goal');
+  if (view !== 'last' || g === 'off') { el.style.display = 'none'; return; }
+  const cur = g === 'daily' ? st.today : st.week, target = settings.goalTarget;
+  el.style.display = 'block';
+  $('goalFill').style.width = Math.min(100, (cur / target) * 100) + '%';
+  $('goalTxt').replaceChildren(
+    document.createTextNode(g === 'daily' ? 'Meta de hoje: ' : 'Meta da semana: '),
+    Object.assign(document.createElement('b'), { textContent: `${cur}/${target}` }),
+    document.createTextNode(' · ' + goalLine(cur, target, g)));
+}
+function renderMore(st) {
+  const dow = st.bestDow >= 0 ? DOWS[st.bestDow] : '—';
+  const items = view === 'last'
+    ? [['Esta semana', st.week], ['Este mês', st.month], ['Média', fmt(st.avg) + '/dia'], ['Mais ativo', dow]]
+    : [['Total', st.total], ['Média', fmt(st.avg) + '/dia'], ['Mais ativo', dow]];
+  $('more').replaceChildren(...items.map(([l, v]) => {
+    const s = document.createElement('span'); s.append(l + ' ', Object.assign(document.createElement('b'), { textContent: v })); return s;
+  }));
+}
+function monthMarks(days, pad, cols) {
+  const marks = []; let prev = -1;
+  for (let c = 0; c < cols; c++) {
+    const d = days[Math.max(0, c * 7 - pad)]; if (!d) break;
+    const m = +d.date.slice(5, 7) - 1;
+    if (m !== prev) { marks.push({ c, m }); prev = m; }
+  }
+  return marks.filter((x, i) => (i < marks.length - 1 ? marks[i + 1].c : cols) - x.c >= 3);
+}
+function render(days, st, flags = {}) {
+  const grid = $('grid'), months = $('months'); grid.innerHTML = ''; months.innerHTML = '';
+  const pad = new Date(days[0].date + 'T00:00:00Z').getUTCDay(), cols = Math.ceil((pad + days.length) / 7);
+  grid.style.gridTemplateColumns = months.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  for (let i = 0; i < pad; i++) { const e = document.createElement('div'); e.className = 'd e'; grid.appendChild(e); }
+  for (const [i, d] of days.entries()) {
+    const c = document.createElement('div'); c.className = 'd'; c.dataset.l = d.level; c.style.setProperty('--x', `${(i / days.length) * 100}%`);
+    c.title = `${d.count} contribuições em ${d.date.split('-').reverse().join('/')}`; grid.appendChild(c);
+  }
+  monthMarks(days, pad, cols).forEach((x) => { const s = document.createElement('span'); s.textContent = MONTHS[x.m]; s.style.gridColumnStart = x.c + 1; months.appendChild(s); });
+  lastStats = st; current = { user: $('who').textContent, days, stats: st };
+  let blocks;
+  if (view === 'last') {
+    $('pillStreak').textContent = `${st.cur} ${st.cur === 1 ? 'dia' : 'dias'}`;
+    blocks = [[st.cur, 'sequência atual'], [st.best, 'maior sequência'], [st.today, 'hoje']];
+  } else blocks = [[st.best, 'maior sequência'], [st.maxDay, 'melhor dia'], [st.active, 'dias ativos']];
+  blocks.forEach(([v, l], i) => { $('s' + (i + 1)).textContent = v; $('l' + (i + 1)).textContent = l; });
+  $('total').textContent = `${st.total} contribuições ${view === 'last' ? 'no último ano' : 'em ' + view}` +
+    (flags.stale ? ' · atualizando…' : flags.offline ? ` · sem internet (dados de ${dmy(flags.cachedAt)})` : '');
+  renderGoal(st); renderMore(st);
+}
+
+// ---------- salvar como imagem ----------
+const hex2rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const mixHex = (a, b, p) => { const A = hex2rgb(a), B = hex2rgb(b); return '#' + A.map((v, i) => Math.round(v * p + B[i] * (1 - p)).toString(16).padStart(2, '0')).join(''); };
+function buildImage() {
+  const { user, days, stats: st } = current, light = curMode === 'light';
+  const W = 1200, H = 630, font = '"Segoe UI", system-ui, sans-serif';
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--a').trim();
+  const base = light ? '#e6e9ee' : '#171a21', bg = mixHex(accent, light ? '#ffffff' : '#07080c', .06);
+  const text = light ? '#0f172a' : '#eef2f7', muted = light ? '#64748b' : '#8a93a3';
+  const accent2 = getComputedStyle(document.documentElement).getPropertyValue('--a2').trim();
+  const shade = (level, t) => mixHex(mixHex(accent2, accent, t), base, [.06, .26, .5, .76, 1][level] ?? .06);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 44); g.clip();
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W / 2, H + 80, 20, W / 2, H + 80, 560); glow.addColorStop(0, accent + '66'); glow.addColorStop(1, accent + '00');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H); g.restore();
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = text; g.font = `700 50px ${font}`; g.fillText(user, 64, 98);
+  g.fillStyle = muted; g.font = `400 24px ${font}`;
+  g.fillText(`${st.total} contribuições ${view === 'last' ? 'no último ano' : 'em ' + view}`, 64, 140);
+  const pad = new Date(days[0].date + 'T00:00:00Z').getUTCDay(), cols = Math.ceil((pad + days.length) / 7), cell = 16, gap = 4;
+  const x0 = Math.round((W - (cols * (cell + gap) - gap)) / 2), y0 = 212;
+  g.font = `400 18px ${font}`; g.fillStyle = muted;
+  monthMarks(days, pad, cols).forEach((x) => g.fillText(MONTHS[x.m], x0 + x.c * (cell + gap), y0 - 12));
+  days.forEach((d, i) => {
+    const pos = pad + i, c = Math.floor(pos / 7), r = pos % 7;
+    g.fillStyle = shade(d.level, i / days.length); g.beginPath(); g.roundRect(x0 + c * (cell + gap), y0 + r * (cell + gap), cell, cell, 3); g.fill();
+  });
+  const blocks = view === 'last' ? [[st.cur, 'sequência atual'], [st.best, 'maior sequência'], [st.today, 'hoje']]
+    : [[st.best, 'maior sequência'], [st.maxDay, 'melhor dia'], [st.active, 'dias ativos']];
+  blocks.forEach(([v, l], i) => {
+    const x = 64 + i * 270;
+    g.fillStyle = i === 0 ? accent : text; g.font = `700 66px ${font}`; g.fillText(String(v), x, 428);
+    g.fillStyle = muted; g.font = `400 22px ${font}`; g.fillText(l, x, 462);
+  });
+  const dow = st.bestDow >= 0 ? DOWS[st.bestDow] : '—';
+  g.fillStyle = muted; g.font = `400 24px ${font}`;
+  g.fillText((view === 'last' ? [`Esta semana ${st.week}`, `Este mês ${st.month}`, `Média ${fmt(st.avg)}/dia`, `Mais ativo: ${dow}`]
+    : [`Média ${fmt(st.avg)}/dia`, `Mais ativo: ${dow}`]).join('   ·   '), 64, 530);
+  g.font = `600 22px ${font}`; g.textAlign = 'right'; g.fillText('Ilha Sync', W - 64, H - 40);
+  g.textAlign = 'left'; g.font = `400 22px ${font}`; g.fillText('github.com/' + user, 64, H - 40);
+  return cv.toDataURL('image/png');
+}
+async function exportImage() {
+  if (!current) return;
+  const r = await api.saveImage(buildImage(), `ilha-sync-${current.user}-${view}`);
+  if (r.saved) showToast('Imagem salva e copiada para a área de transferência!');
+  else if (r.error) showToast('Não consegui salvar a imagem.');
+}
+$('shot').addEventListener('click', exportImage);
+
+// ---------- comemoração de recorde ----------
+function celebrate(c) {
+  holdFor(5600); open();
+  setTimeout(() => showToast(c.msg, 4200), 400);
+  setTimeout(() => { if (!hovering) close(); }, 5200);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setTimeout(() => {
+    const cv = $('fx'), ctx = cv.getContext('2d'), w = (cv.width = shell.clientWidth), h = (cv.height = shell.clientHeight);
+    const a = getComputedStyle(document.documentElement).getPropertyValue('--a').trim(), colors = [a, '#ffffff', '#fbbf24', a];
+    const ps = Array.from({ length: 110 }, (_, i) => ({ x: w / 2 + (Math.random() - .5) * 120, y: h * .3, vx: (Math.random() - .5) * 11, vy: -Math.random() * 10 - 3,
+      s: 4 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: colors[i % colors.length] }));
+    const t0 = performance.now();
+    (function frame(t) {
+      const el = t - t0; ctx.clearRect(0, 0, w, h);
+      for (const p of ps) {
+        p.vy += .28; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.max(0, 1 - el / 2800);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); ctx.restore();
+      }
+      if (el < 2800) requestAnimationFrame(frame); else ctx.clearRect(0, 0, w, h);
+    })(t0);
+  }, 650);
+}
+
+// ---------- central de notificações ----------
+let notifs = { items: [], unread: 0, status: {} }, clearArmed = false;
+const p2 = (n) => String(n).padStart(2, '0');
+const fdt = (t) => { const d = new Date(t); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const ftime = (t) => { const d = new Date(t); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function updateBadge() {
+  const n = notifs.unread, txt = n > 9 ? '9+' : String(n);
+  $('bellBadge').textContent = txt; $('bellBadge').style.display = n ? 'grid' : 'none';
+  $('pillBell').textContent = txt; $('pillBell').classList.toggle('on', n > 0);
+}
+function statusText(s) {
+  if (s.error === 'offline') return 'Sem conexão com o GitHub. Tentando de novo em instantes.';
+  if (s.error === 'rate') return `Limite da API atingido. Nova tentativa às ${ftime(s.nextAt)}.`;
+  if (s.error === 'auth') return 'Token inválido ou expirado. Reconecte nas preferências.';
+  if (s.error === 'http') return 'O GitHub está instável. Tentando de novo em alguns minutos.';
+  if (s.lastOk) return `Verificado às ${ftime(s.lastOk)}` + (s.remaining != null ? ` · API: ${s.remaining}/${s.limit}` : '');
+  return 'Aguardando a primeira verificação…';
+}
+function renderCenter() {
+  const ul = $('nList'); ul.replaceChildren();
+  $('nEmpty').style.display = notifs.items.length ? 'none' : 'block';
+  for (const it of notifs.items) {
+    const li = document.createElement('li'); li.className = 'n' + (it.read ? '' : ' unread');
+    const av = document.createElement('span'); av.className = 'na'; av.textContent = (it.actor ? it.actor.login[0] : '!').toUpperCase();
+    if (it.actor) { const img = document.createElement('img'); img.alt = ''; img.onerror = () => img.remove(); img.src = it.actor.avatar; av.appendChild(img); }
+    const tx = document.createElement('div'); tx.className = 'nt';
+    const t = document.createElement('b'); t.textContent = it.title; const b = document.createElement('span'); b.textContent = it.body || ''; tx.append(t, b);
+    const tm = document.createElement('span'); tm.className = 'ntime'; tm.textContent = fdt(it.ts);
+    const x = document.createElement('button'); x.className = 'nx'; x.title = 'Excluir'; x.textContent = '×';
+    x.addEventListener('click', (e) => { e.stopPropagation(); api.notifDelete(it.id); });
+    li.append(av, tx, tm, x);
+    li.addEventListener('click', () => { if (it.url) api.openUrl(it.url); if (!it.read) api.notifRead(it.id); });
+    ul.appendChild(li);
+  }
+  $('nStatus').textContent = statusText(notifs.status); fit();
+}
+async function refreshNotif() {
+  notifs = await api.notifList(); updateBadge();
+  if (shell.classList.contains('center')) renderCenter();
+}
+$('nBack').addEventListener('click', () => { shell.classList.remove('center'); fit(); });
+$('nAll').addEventListener('click', () => api.notifRead('all'));
+$('nPrefsBtn').addEventListener('click', () => { shell.classList.remove('center'); shell.classList.add('prefs'); loadPrefs(); });
+$('nCheck').addEventListener('click', async () => { $('nStatus').textContent = 'Verificando…'; await api.notifCheck(); refreshNotif(); });
+$('nClear').addEventListener('click', () => {
+  if (!clearArmed) { clearArmed = true; $('nClear').textContent = 'Confirmar?'; setTimeout(() => { clearArmed = false; $('nClear').textContent = 'Limpar tudo'; }, 3000); return; }
+  clearArmed = false; $('nClear').textContent = 'Limpar tudo'; api.notifClear();
+});
+
+// ---------- preferências de notificações ----------
+const CATS = ['star', 'follow', 'fork', 'invite'];
+function renderToken(st) {
+  $('tkState').textContent = st.tokenInvalid ? 'expirado' : st.tokenOk ? `conectado (${st.tokenUser || ''})` : 'sem token';
+  $('tkClear').style.display = st.tokenOk || st.tokenInvalid ? '' : 'none';
+  $('tkMsg').textContent = st.inviteError === 'perm' ? 'Esse token não tem permissão para ler convites.' : !st.encryption ? 'Este computador não permite guardar tokens com segurança.' : '';
+}
+async function loadPrefs() {
+  const [p, st, repos] = await Promise.all([api.notifPrefsGet(), api.notifList().then((x) => x.status), api.notifRepos()]);
+  $('pEnabled').checked = p.enabled; CATS.forEach((k) => { $('pc_' + k).checked = p.cats[k]; });
+  $('pToast').checked = p.toast; $('pSound').checked = p.sound; $('pQuiet').checked = p.quiet.on; $('pFrom').value = p.quiet.from; $('pTo').value = p.quiet.to;
+  const box = $('pRepos'); box.replaceChildren();
+  if (!repos.length) { const n = document.createElement('div'); n.className = 'muted'; n.textContent = 'Os repositórios aparecem aqui depois da primeira verificação.'; box.appendChild(n); }
+  for (const r of repos) {
+    const l = document.createElement('label'); l.className = 'rp'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = p.muted.includes(r); c.dataset.repo = r;
+    const s = document.createElement('span'); s.textContent = r; l.append(c, s); box.appendChild(l);
+  }
+  renderToken(st); fit();
+}
+$('pBack').addEventListener('click', () => { shell.classList.remove('prefs'); shell.classList.add('center'); refreshNotif(); });
+const bindPref = (id, fn) => $(id).addEventListener('change', (e) => api.notifPrefsSet(fn(e.target.checked, e.target.value)));
+bindPref('pEnabled', (v) => ({ enabled: v })); bindPref('pToast', (v) => ({ toast: v })); bindPref('pSound', (v) => ({ sound: v }));
+CATS.forEach((k) => bindPref('pc_' + k, (v) => ({ cats: { [k]: v } })));
+bindPref('pQuiet', (v) => ({ quiet: { on: v } })); bindPref('pFrom', (_, v) => ({ quiet: { from: v } })); bindPref('pTo', (_, v) => ({ quiet: { to: v } }));
+$('pRepos').addEventListener('change', () => api.notifPrefsSet({ muted: [...$('pRepos').querySelectorAll('input:checked')].map((c) => c.dataset.repo) }));
+$('tkHelp').addEventListener('click', () => api.openUrl('https://github.com/settings/tokens/new?scopes=repo:invite&description=Ilha%20Sync'));
+$('tkSet').addEventListener('click', async () => {
+  $('tkSet').disabled = true; const r = await api.tokenSet($('tkIn').value); $('tkSet').disabled = false;
+  if (!r.error) $('tkIn').value = '';
+  await loadPrefs(); $('tkMsg').textContent = r.error || 'Conectado! Os convites pendentes aparecem na central.';
+});
+$('tkClear').addEventListener('click', async () => { await api.tokenClear(); loadPrefs(); });
+
+// ---------- fluxo principal ----------
+function ask() { shell.classList.add('asking'); $('err').textContent = ''; open(); fit(); $('user').focus(); }
+
+function applyResult(r) {
+  shell.classList.remove('asking'); $('msg').textContent = '';
+  if (r.needUser) return ask();
+  minYear = r.minYear || NOW;
+  $('prev').disabled = (view === 'last' ? NOW - 1 : view - 1) < minYear; $('next').disabled = view === 'last';
+  $('who').textContent = $('acct').textContent = r.user; setAvatar(r.user);
+  if (r.error) { $('grid').innerHTML = ''; $('months').innerHTML = ''; $('more').innerHTML = ''; $('goal').style.display = 'none'; $('msg').textContent = r.error; current = null; }
+  else render(r.days, r.stats, r);
+  if (shell.classList.contains('open')) fit();
+}
+async function refresh() {
+  const my = ++seq, key = String(view);
+  $('yearLabel').textContent = view === 'last' ? 'Último ano' : view;
+  let r = cache[key] && Date.now() - cache[key].t < 10 * 60e3 ? cache[key].r : null;
+  if (!r) {
+    const c = await api.cached(view);
+    if (c && my === seq) applyResult(c);
+    r = await api.data(view);
+    const cel = r.celebrate; delete r.celebrate;
+    if (!r.error && !r.needUser && !r.offline && r.minYear) cache[key] = { t: Date.now(), r };
+    if (cel) celebrate(cel);
+  }
+  if (my !== seq) return;
+  applyResult(r);
+}
+async function submit() {
+  const u = $('user').value.trim(), m = $('email').value.trim();
+  if (!u || !m) { $('err').textContent = 'Preencha o usuário e o e-mail.'; fit(); return; }
+  $('save').disabled = true; $('save').textContent = 'Verificando…'; $('err').textContent = '';
+  const r = await api.login(u, m);
+  $('save').disabled = false; $('save').textContent = 'Entrar';
+  if (r.error) { $('err').textContent = r.error; fit(); return; }
+  $('email').value = ''; document.activeElement.blur(); cache = {}; view = 'last'; refresh();
+}
+$('save').addEventListener('click', submit);
+['user', 'email'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }));
+api.onOpenSettings(() => { holdFor(30000); open(); shell.classList.add('settings'); fit(); });
+api.onNotifChanged(() => refreshNotif());
+api.onSettingsChanged(async () => loadSettingsUI(await api.getSettings()));
+api.onWake(() => { holdFor(8000); open(); });
+api.onAskUser(() => { cache = {}; lastUser = ''; refresh(); });
+(async () => {
+  loadSettingsUI(await api.getSettings()); refreshNotif();
+  refresh(); setInterval(() => { cache = {}; refresh(); }, 15 * 60e3);
+})();
+</script>
+</body>
+</html>
