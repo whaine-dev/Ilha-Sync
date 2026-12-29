@@ -18,7 +18,7 @@
 ![Open Source](https://img.shields.io/badge/open_source-%E2%9D%A4-ff0080)
 ![PRs](https://img.shields.io/badge/PRs-bem--vindos-44cc11)
 
-[Sobre](#-sobre) · [Funcionalidades](#-funcionalidades) · [Como usar](#-como-usar) · [Executar o projeto](#-executar-o-projeto) · [Contribuir](#-contribuindo)
+[🌐 Site](https://whaine-dev.github.io/Ilha-Sync/) · [Sobre](#-sobre) · [Funcionalidades](#-funcionalidades) · [Como usar](#-como-usar) · [Executar o projeto](#-executar-o-projeto) · [Contribuir](#-contribuindo)
 
 <img src="ilha-sync/docs/banner.png" width="850" alt="Ilha Sync recolhida e aberta, com calendário de contribuições e sequências">
 
