@@ -18,7 +18,7 @@
 ![Open Source](https://img.shields.io/badge/open_source-%E2%9D%A4-ff0080)
 ![PRs](https://img.shields.io/badge/PRs-bem--vindos-44cc11)
 
-[🌐 Site](https://whaine-dev.github.io/Ilha-Sync/) · [Sobre](#-sobre) · [Funcionalidades](#-funcionalidades) · [Como usar](#-como-usar) · [Executar o projeto](#-executar-o-projeto) · [Contribuir](#-contribuindo)
+[Sobre](#-sobre) · [🌐 Site](https://whaine-dev.github.io/Ilha-Sync/) · [Funcionalidades](#-funcionalidades) · [Como usar](#-como-usar) · [Executar o projeto](#-executar-o-projeto) · [Contribuir](#-contribuindo)
 
 <img src="ilha-sync/docs/banner.png" width="850" alt="Ilha Sync recolhida e aberta, com calendário de contribuições e sequências">
 
@@ -29,6 +29,12 @@
 Manter o hábito de programar é mais fácil quando o progresso está à vista. A **Ilha Sync** é um app desktop que fica no topo da tela como uma pequena pílula, mostrando sua sequência. Ao passar o mouse, ela se expande e revela calendário, estatísticas, repositórios, linguagens e comparações, sem precisar abrir o navegador.
 
 Feita em **Rust** com **Tauri 2**, é distribuída como um único `.exe` para Windows.
+
+## 🌐 Site
+
+Conheça o Ilha Sync na página oficial: **[whaine-dev.github.io/Ilha-Sync](https://whaine-dev.github.io/Ilha-Sync/)**
+
+Lá você baixa a versão mais recente para Windows.
 
 ## ✨ Funcionalidades
 
