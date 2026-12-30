@@ -6,96 +6,68 @@
 <title>Ilha Sync · Seu GitHub numa ilha flutuante</title>
 <meta name="description" content="Ilha Sync: uma ilha flutuante para Windows que mostra suas contribuições, sequências e metas do GitHub.">
 <link rel="icon" href="ilha-sync/docs/logo.png">
-<style>
-  :root { --bg:#0b0a0f; --card:#14111a; --line:#2a2433; --txt:#f3eff7; --mut:#a79fb3; --a:#ff8a00; --b:#ff0080; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--txt); line-height:1.6; }
-  a { color: inherit; }
-  header, section { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
-  nav { display:flex; justify-content:space-between; align-items:center; max-width:1040px; margin:0 auto; padding:20px 24px; }
-  nav .brand { font-weight:700; display:flex; gap:10px; align-items:center; text-decoration:none; }
-  nav .brand img { height:30px; }
-  nav .links a { margin-left:20px; color: var(--mut); text-decoration:none; font-size:15px; }
-  .hero { text-align:center; padding: 56px 24px 24px; }
-  .hero img.logo { width: 200px; }
-  h1 { font-size: clamp(34px, 6vw, 56px); margin: 16px 0 8px; letter-spacing:-1px; }
-  .grad { background: linear-gradient(90deg, var(--a), var(--b)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .lead { color: var(--mut); font-size: 19px; max-width: 640px; margin: 0 auto 28px; }
-  .btn { display:inline-block; padding: 14px 26px; border-radius: 999px; font-weight:700; text-decoration:none; color:#fff; background: linear-gradient(90deg, var(--a), var(--b)); }
-  .btn.ghost { background: none; border:1px solid var(--line); color: var(--txt); margin-left: 10px; }
-  .small { color: var(--mut); font-size: 14px; margin-top: 14px; }
-  .banner { display:block; width:min(860px, 100%); margin: 40px auto 0; border-radius: 16px; border:1px solid var(--line); }
-  h2 { font-size: 30px; margin: 72px 0 20px; text-align:center; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-  .card { background: var(--card); border:1px solid var(--line); border-radius: 14px; padding: 22px; }
-  .card h3 { margin: 0 0 6px; font-size: 18px; }
-  .card p { margin:0; color: var(--mut); font-size: 15px; }
-  .step { display:flex; gap:16px; align-items:flex-start; margin-bottom: 14px; }
-  .step b { flex:0 0 36px; height:36px; border-radius:50%; display:grid; place-items:center; background: var(--card); border:1px solid var(--line); }
-  footer { text-align:center; color: var(--mut); font-size:14px; padding: 60px 24px 40px; border-top:1px solid var(--line); margin-top: 72px; }
-  footer a { color: var(--txt); }
-</style>
+<link rel="stylesheet" href="site/site/css/style.css">
 </head>
-<body>
+  <body>
 
-<nav>
-  <a class="brand" href="#"><img src="ilha-sync/docs/logo.png" alt=""> Ilha Sync</a>
-  <div class="links">
-    <a href="#recursos">Recursos</a>
-    <a href="#como-usar">Como usar</a>
-    <a href="https://github.com/whaine-dev/Ilha-Sync">GitHub</a>
-  </div>
-</nav>
+    <nav>
+      <a class="brand" href="#"><img src="ilha-sync/docs/logo.png" alt=""> Ilha Sync</a>
+      <div class="links">
+        <a href="#recursos">Recursos</a>
+        <a href="#como-usar">Como usar</a>
+        <a href="https://github.com/whaine-dev/Ilha-Sync">GitHub</a>
+      </div>
+    </nav>
 
-<header class="hero">
-  <img class="logo" src="ilha-sync/docs/logo.png" alt="Logo da Ilha Sync">
-  <h1>Seu GitHub numa <span class="grad">ilha flutuante</span></h1>
-  <p class="lead">Acompanhe contribuições, sequências e metas sem abrir o navegador. A ilha fica no topo da tela e se expande quando você passa o mouse.</p>
-  <a id="download" class="btn" href="https://github.com/whaine-dev/Ilha-Sync/releases/latest/download/Ilha-Sync.exe" download>Baixar para Windows</a>
-  <a class="btn ghost" href="https://github.com/whaine-dev/Ilha-Sync">Ver código</a>
-  <a class="btn ghost" href="https://github.com/whaine-dev/Ilha-Sync/releases">Todas as versões</a>
-  <p class="small" id="version">Gratuito e de código aberto · Windows 10 e 11</p>
-  <img class="banner" src="ilha-sync/docs/banner.png" alt="Ilha Sync recolhida e aberta">
-</header>
+    <header class="hero">
+      <img class="logo" src="ilha-sync/docs/logo.png" alt="Logo da Ilha Sync">
+      <h1>Seu GitHub numa <span class="grad">ilha flutuante</span></h1>
+      <p class="lead">Acompanhe contribuições, sequências e metas sem abrir o navegador. A ilha fica no topo da tela e se expande quando você passa o mouse.</p>
+      <a id="download" class="btn" href="https://github.com/whaine-dev/Ilha-Sync/releases/latest/download/Ilha-Sync.exe" download>Baixar para Windows</a>
+      <a class="btn ghost" href="https://github.com/whaine-dev/Ilha-Sync">Ver código</a>
+      <a class="btn ghost" href="https://github.com/whaine-dev/Ilha-Sync/releases">Todas as versões</a>
+      <p class="small" id="version">Gratuito e de código aberto · Windows 10 e 11</p>
+      <img class="banner" src="ilha-sync/docs/banner.png" alt="Ilha Sync recolhida e aberta">
+    </header>
 
-<section id="recursos">
-  <h2>Recursos</h2>
-  <div class="grid">
-    <div class="card"><h3>📅 Contribuições</h3><p>Calendário por ano, totais de hoje, semana e mês, média diária e dia mais ativo.</p></div>
-    <div class="card"><h3>🔥 Sequências</h3><p>Sequência atual, maior sequência, meta diária ou semanal e comemoração de recorde.</p></div>
-    <div class="card"><h3>⭐ Perfil</h3><p>Estrelas, repositórios, seguidores, últimos commits e repositórios em destaque.</p></div>
-    <div class="card"><h3>🧩 Linguagens</h3><p>Distribuição percentual do seu código, incluindo SQL.</p></div>
-    <div class="card"><h3>⚔️ Comparação</h3><p>Seu ritmo lado a lado com o de outro desenvolvedor.</p></div>
-    <div class="card"><h3>🔔 Avisos</h3><p>Lembrete diário, estrelas, seguidores, forks, convites e horário de silêncio.</p></div>
-    <div class="card"><h3>🎨 Temas</h3><p>Claro e escuro, cores prontas ou personalizadas, com degradê opcional.</p></div>
-    <div class="card"><h3>🖼️ Exportação</h3><p>Salve o gráfico em PNG ou copie para a área de transferência.</p></div>
-  </div>
-</section>
+    <section id="recursos">
+      <h2>Recursos</h2>
+      <div class="grid">
+        <div class="card"><h3>📅 Contribuições</h3><p>Calendário por ano, totais de hoje, semana e mês, média diária e dia mais ativo.</p></div>
+        <div class="card"><h3>🔥 Sequências</h3><p>Sequência atual, maior sequência, meta diária ou semanal e comemoração de recorde.</p></div>
+        <div class="card"><h3>⭐ Perfil</h3><p>Estrelas, repositórios, seguidores, últimos commits e repositórios em destaque.</p></div>
+        <div class="card"><h3>🧩 Linguagens</h3><p>Distribuição percentual do seu código, incluindo SQL.</p></div>
+        <div class="card"><h3>⚔️ Comparação</h3><p>Seu ritmo lado a lado com o de outro desenvolvedor.</p></div>
+        <div class="card"><h3>🔔 Avisos</h3><p>Lembrete diário, estrelas, seguidores, forks, convites e horário de silêncio.</p></div>
+        <div class="card"><h3>🎨 Temas</h3><p>Claro e escuro, cores prontas ou personalizadas, com degradê opcional.</p></div>
+        <div class="card"><h3>🖼️ Exportação</h3><p>Salve o gráfico em PNG ou copie para a área de transferência.</p></div>
+      </div>
+    </section>
 
-<section id="como-usar">
-  <h2>Como usar</h2>
-  <div class="step"><b>1</b><div>Baixe o <strong>Ilha-Sync.exe</strong> e abra.</div></div>
-  <div class="step"><b>2</b><div>Informe seu usuário do GitHub e o e-mail usado nos commits.</div></div>
-  <div class="step"><b>3</b><div>Passe o mouse na ilha para abrir. Clique em um botão para fixá-la; clique fora ou aperte <kbd>Esc</kbd> para fechar.</div></div>
-  <p class="small">O app não tem assinatura digital. Se o Windows avisar, clique em <em>Mais informações → Executar assim mesmo</em>.</p>
-</section>
+    <section id="como-usar">
+      <h2>Como usar</h2>
+      <div class="step"><b>1</b><div>Baixe o <strong>Ilha-Sync.exe</strong> e abra.</div></div>
+      <div class="step"><b>2</b><div>Informe seu usuário do GitHub e o e-mail usado nos commits.</div></div>
+      <div class="step"><b>3</b><div>Passe o mouse na ilha para abrir. Clique em um botão para fixá-la; clique fora ou aperte <kbd>Esc</kbd> para fechar.</div></div>
+      <p class="small">O app não tem assinatura digital. Se o Windows avisar, clique em <em>Mais informações → Executar assim mesmo</em>.</p>
+    </section>
 
-<section>
-  <h2>Código aberto</h2>
-  <p style="text-align:center;color:var(--mut)">Feito em Rust e Tauri 2. Licença MIT. Sugestões e contribuições são bem-vindas.</p>
-  <div style="text-align:center"><a class="btn ghost" href="https://github.com/whaine-dev/Ilha-Sync/issues">Abrir uma issue</a></div>
-</section>
+    <section>
+      <h2>Código aberto</h2>
+      <p style="text-align:center;color:var(--mut)">Feito em Rust e Tauri 2. Licença MIT. Sugestões e contribuições são bem-vindas.</p>
+      <div style="text-align:center"><a class="btn ghost" href="https://github.com/whaine-dev/Ilha-Sync/issues">Abrir uma issue</a></div>
+    </section>
 
-<footer>
-  Feito por <a href="https://github.com/whaine-dev">whaine-dev</a> · <a href="https://github.com/whaine-dev/Ilha-Sync/blob/main/ilha-sync/LICENSE">Licença MIT</a>
-</footer>
+    <footer>
+      Feito por <a href="https://github.com/whaine-dev">whaine-dev</a> · <a href="https://github.com/whaine-dev/Ilha-Sync/blob/main/ilha-sync/LICENSE">Licença MIT</a>
+    </footer>
 
-<script>
-// O botão já baixa o arquivo do Release mais recente; aqui só mostramos a versão.
-fetch('https://api.github.com/repos/whaine-dev/Ilha-Sync/releases/latest')
-  .then(r => r.ok ? r.json() : Promise.reject())
-  .then(rel => { document.getElementById('version').textContent = `Versão ${rel.tag_name} · Gratuito e de código aberto · Windows 10 e 11`; })
-  .catch(() => {});
-</script>
-</body>
+    <script>
+    // O botão já baixa o arquivo do Release mais recente; aqui só mostramos a versão.
+    fetch('https://api.github.com/repos/whaine-dev/Ilha-Sync/releases/latest')
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(rel => { document.getElementById('version').textContent = `Versão ${rel.tag_name} · Gratuito e de código aberto · Windows 10 e 11`; })
+      .catch(() => {});
+    </script>
+  </body>
 </html>
